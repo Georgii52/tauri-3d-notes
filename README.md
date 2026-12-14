@@ -3,11 +3,29 @@
 Десктопное приложение на **Tauri 2 + React 19 + Jotai + Vite + Babylon.js**, UI на **shadcn/ui** (Tailwind v4), фронт разложен по **FSD**.
 Две страницы: заметки (хранятся в `notes.json`, читает и пишет только Rust) и 3D-сфера с панелью настроек.
 
-![Заметки](docs/notes.png)
+<p align="center">
+  <img src="docs/notes.png" width="49%" alt="Страница заметок">
+  <img src="docs/sphere.png" width="49%" alt="Страница 3D-сферы">
+</p>
 
-![3D-сфера](docs/sphere.png)
+## Готовые сборки
 
-## Запуск
+В [Releases](../../releases) лежат установщики, ставить Node и Rust не нужно:
+
+- **macOS** — `Notes Sphere_0.1.0_universal.dmg` (Apple Silicon и Intel). Сборка не подписана, поэтому при первом запуске: правый клик по приложению → «Открыть» → «Открыть». Если macOS пишет «приложение повреждено» — `xattr -cr "/Applications/Notes Sphere.app"`.
+- **Windows** — `Notes Sphere_0.1.0_x64-setup.exe`. Установщик не подписан: в окне SmartScreen «Подробнее» → «Выполнить в любом случае». Нужен WebView2 — на Windows 10/11 он обычно уже есть, иначе установщик скачает его сам.
+
+Как собраны (на macOS):
+
+```bash
+pnpm tauri build --target universal-apple-darwin --bundles dmg
+# Windows — кросс-компиляция (у Tauri экспериментальная):
+# rustup target add x86_64-pc-windows-msvc && cargo install cargo-xwin && brew install nsis llvm lld
+PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH" \
+  pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc
+```
+
+## Запуск из исходников
 
 Нужны Node.js 20+, pnpm, Rust (stable, через rustup) и [системные зависимости Tauri](https://tauri.app/start/prerequisites/).
 Tauri CLI отдельно ставить не нужно, он идёт как dev-зависимость.
