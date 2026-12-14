@@ -18,12 +18,7 @@ pub struct Note {
     pub updated_at: u64,
 }
 
-/// Владелец файла `notes.json`. Других мест, которые читают или пишут этот файл, нет.
-///
-/// Файл читается лениво при первом обращении и дальше живёт в памяти.
-/// Все изменения идут через `mutate`: копия списка -> правка -> запись на диск ->
-/// только после успешной записи копия становится новым состоянием. Если запись
-/// упала, память и диск остаются согласованными.
+/// Единственный владелец `notes.json`; файл читается лениво и кешируется.
 pub struct NotesStore {
     path: PathBuf,
     cache: Mutex<Option<Vec<Note>>>,
@@ -91,8 +86,7 @@ impl NotesStore {
         self.cache.lock().map_err(|_| AppError::StorePoisoned)
     }
 
-    /// Мьютекс держится на всё чтение-изменение-запись, поэтому параллельные
-    /// команды не перетирают друг друга и файл пишется строго по очереди.
+    /// Правим копию и подменяем кеш только после успешной записи на диск.
     fn mutate<T>(&self, f: impl FnOnce(&mut Vec<Note>) -> AppResult<T>) -> AppResult<T> {
         let mut guard = self.lock()?;
         let mut notes = match guard.as_ref() {
@@ -115,8 +109,7 @@ fn read_notes(path: &Path) -> AppResult<Vec<Note>> {
     }
 }
 
-/// Атомарная запись: пишем во временный файл рядом, fsync, затем rename.
-/// Если процесс умрёт посреди записи, `notes.json` останется целым.
+/// tmp + fsync + rename: обрыв посреди записи не портит `notes.json`.
 fn write_notes(path: &Path, notes: &[Note]) -> AppResult<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
@@ -158,14 +151,16 @@ mod tests {
         let updated = store.update(&note.id, "Заголовок".into(), "Текст".into())?;
         assert_eq!(updated.title, "Заголовок");
 
-        // Новое хранилище на том же файле видит изменения.
         let reopened = NotesStore::new(dir.join("notes.json"));
         let notes = reopened.list()?;
         assert_eq!(notes.len(), 1);
         assert_eq!(notes[0].body, "Текст");
 
         reopened.delete(&note.id)?;
-        assert!(matches!(reopened.delete(&note.id), Err(AppError::NotFound(_))));
+        assert!(matches!(
+            reopened.delete(&note.id),
+            Err(AppError::NotFound(_))
+        ));
         let _ = fs::remove_dir_all(dir);
         Ok(())
     }

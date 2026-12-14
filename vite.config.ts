@@ -1,36 +1,27 @@
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-// @ts-expect-error type error without @types/node package
+import { fileURLToPath, URL } from "node:url";
 import process from "node:process";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
 const host = process.env.TAURI_DEV_HOST;
 
-// https://vite.dev/config/
-export default defineConfig(() => ({
-  plugins: [react()],
-
-  // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
-  //
-  // 1. prevent Vite from obscuring rust errors
-  clearScreen: false,
-  build: {
-    // Ленивый чанк Babylon (~1 МБ) грузится из локальных файлов приложения, а не по сети.
-    chunkSizeWarningLimit: 1500,
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
-  // 2. tauri expects a fixed port, fail if that port is not available
+  // Tauri: не прятать ошибки Rust, фиксированный порт, не следить за src-tauri.
+  clearScreen: false,
   server: {
     port: 1420,
     strictPort: true,
     host: host || false,
-    hmr: host
-      ? {
-          protocol: "ws",
-          host,
-          port: 1421,
-        }
-      : undefined,
-    watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
-    },
+    hmr: host ? { protocol: "ws", host, port: 1421 } : undefined,
+    watch: { ignored: ["**/src-tauri/**"] },
   },
-}));
+  build: {
+    // Ленивый чанк Babylon (~1 МБ) грузится с диска, а не по сети.
+    chunkSizeWarningLimit: 1500,
+  },
+});

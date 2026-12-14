@@ -1,10 +1,5 @@
-//! Выход без потери правок.
-//!
-//! Последние правки живут на фронте в debounce-таймере, Rust о них ещё не знает.
-//! Поэтому любой выход (крестик, Cmd+W, Cmd+Q, пункт меню) идёт одним путём:
-//! Rust откладывает закрытие и шлёт `flush-requested`, фронт дописывает всё,
-//! что висит в очереди, и вызывает `quit_app`. Если фронт не ответил
-//! (завис, упал), через `FLUSH_TIMEOUT` приложение закрывается само.
+//! Любой выход идёт через фронт: он дописывает правки из debounce и зовёт
+//! `quit_app`. Не ответил за `FLUSH_TIMEOUT` — закрываемся сами.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -27,7 +22,6 @@ impl ExitState {
 
 pub fn request<R: Runtime>(app: &AppHandle<R>) {
     let state = app.state::<ExitState>();
-    // Повторный Cmd+Q во время дозаписи ничего не ломает и не плодит таймеры.
     if state.requested.swap(true, Ordering::SeqCst) {
         return;
     }

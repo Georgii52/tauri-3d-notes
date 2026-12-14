@@ -10,9 +10,8 @@ pub const QUIT_ID: &str = "quit";
 pub const EVENT_NOTE_CREATED: &str = "note-created";
 pub const EVENT_BACKEND_ERROR: &str = "backend-error";
 
-/// Нативное меню. «Выйти» — свой пункт, а не предопределённый: предопределённый
-/// Quit на macOS завершает процесс в обход нашего протокола дозаписи правок.
-/// Меню «Правка» обязательно: без него на macOS в WebView не работают Cmd+C/V/Z.
+/// Свой «Выйти»: предопределённый Quit на macOS обходит дозапись правок.
+/// «Правка» нужна: без неё в WebView на macOS не работают Cmd+C/V/Z.
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let new_note = MenuItem::with_id(app, NEW_NOTE_ID, "Новая заметка", true, Some("CmdOrCtrl+N"))?;
     let quit = MenuItem::with_id(app, QUIT_ID, "Выйти", true, Some("CmdOrCtrl+Q"))?;
@@ -91,11 +90,9 @@ pub fn handle_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
     }
 }
 
-/// Заметку создаёт сам Rust и отправляет её фронту событием целиком:
-/// фронту не нужно перечитывать список (get_notes отвечает 2 секунды).
+/// Шлём заметку целиком, чтобы фронт не перечитывал список (get_notes — 2 с).
 fn create_from_menu<R: Runtime>(app: &AppHandle<R>) {
     let app = app.clone();
-    // Файловый ввод-вывод уводим с главного потока, на котором приходят события меню.
     tauri::async_runtime::spawn_blocking(move || {
         let result = app.state::<NotesStore>().create();
         let emitted = match result {

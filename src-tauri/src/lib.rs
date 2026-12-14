@@ -24,7 +24,6 @@ pub fn run() {
         .on_menu_event(|app, event| menu::handle_event(app, event.id().as_ref()))
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
-                // Окно одно: его закрытие = выход, но сначала фронт дописывает правки.
                 api.prevent_close();
                 exit::request(window.app_handle());
             }
@@ -47,9 +46,10 @@ pub fn run() {
     };
 
     app.run(|app, event| {
-        // Выход «снаружи» (например, Quit из Dock на macOS) приходит без кода.
-        // Программный app.exit(0) приходит с кодом и пропускается как есть.
-        if let RunEvent::ExitRequested { api, code: None, .. } = event
+        // code: None — выход снаружи (Quit из Dock); наш app.exit(0) идёт с кодом.
+        if let RunEvent::ExitRequested {
+            api, code: None, ..
+        } = event
             && !app.state::<ExitState>().is_requested()
         {
             api.prevent_exit();

@@ -1,17 +1,12 @@
 use serde::{Serialize, Serializer};
 
-/// То, что видит фронт: `{ kind, message }`. Отдельная структура, потому что
-/// `AppError` не `Clone` (внутри `io::Error`), а `emit` требует `Clone`.
+/// `{ kind, message }` для фронта; отдельно, потому что `emit` требует `Clone`.
 #[derive(Debug, Clone, Serialize)]
 pub struct ErrorPayload {
     pub kind: &'static str,
     pub message: String,
 }
 
-/// Единый тип ошибки для всех команд.
-///
-/// На фронт уходит объектом `{ kind, message }`: `kind` годится для логики,
-/// `message` показывается пользователю как есть.
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
     #[error("Не удалось прочитать или записать файл заметок: {0}")]

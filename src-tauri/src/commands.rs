@@ -5,11 +5,9 @@ use tauri::{AppHandle, State};
 use crate::error::AppResult;
 use crate::store::{Note, NotesStore};
 
-/// Искусственная задержка из задания.
 const GET_NOTES_DELAY: Duration = Duration::from_secs(2);
 
-// Все команды async: Tauri выполняет их в пуле tokio, а не в главном потоке.
-// Синхронная команда с `thread::sleep` заморозила бы окно вместе с WebView.
+// async: синхронная команда идёт в главном потоке, и sleep заморозил бы окно.
 
 #[tauri::command]
 pub async fn get_notes(store: State<'_, NotesStore>) -> AppResult<Vec<Note>> {
@@ -37,7 +35,7 @@ pub async fn delete_note(store: State<'_, NotesStore>, note_id: String) -> AppRe
     store.delete(&note_id)
 }
 
-/// Фронт вызывает после того, как дописал все отложенные сохранения.
+/// Фронт вызывает после дозаписи отложенных сохранений (см. exit.rs).
 #[tauri::command]
 pub fn quit_app(app: AppHandle) -> AppResult<()> {
     app.exit(0);
