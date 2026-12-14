@@ -5,17 +5,17 @@
 
 ## Запуск
 
-Нужны Node.js 20+, Rust (stable, через rustup) и [системные зависимости Tauri](https://tauri.app/start/prerequisites/).
+Нужны Node.js 20+, pnpm, Rust (stable, через rustup) и [системные зависимости Tauri](https://tauri.app/start/prerequisites/).
 Tauri CLI отдельно ставить не нужно, он идёт как dev-зависимость.
 
 ```bash
-npm install
-npm run tauri dev      # запуск в режиме разработки
-npm run build          # проверка типов (strict) + сборка фронта
-npm run tauri build    # сборка установщика
-npm test               # тесты очереди автосохранения (vitest)
+pnpm install                 # или npm install — скрипты те же, npm run build тоже работает
+pnpm tauri dev               # запуск в режиме разработки
+pnpm build                   # проверка типов (strict) + сборка фронта
+pnpm tauri build             # сборка установщика
+pnpm test                    # тесты очереди автосохранения (vitest)
 cd src-tauri && cargo test   # тесты хранилища
-npm run format         # prettier + cargo fmt
+pnpm format                  # prettier + cargo fmt
 ```
 
 Файл заметок: `<app_data_dir>/notes.json`. На macOS это
@@ -110,7 +110,7 @@ src/                       Feature-Sliced Design: импорт только «в
 
 ### TypeScript (п. 15)
 
-`strict` + `noUnusedLocals`/`noUnusedParameters`, нигде нет `any`, ошибки в `catch` типизированы как `unknown`. `npm run build` (`tsc && vite build`) проходит без ошибок и предупреждений.
+`strict` + `noUnusedLocals`/`noUnusedParameters`, нигде нет `any`, ошибки в `catch` типизированы как `unknown`. `pnpm build` (`tsc && vite build`) проходит без ошибок и предупреждений.
 
 ## Что можно было бы добавить
 
