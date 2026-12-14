@@ -3,6 +3,10 @@
 Десктопное приложение на **Tauri 2 + React 19 + Jotai + Vite + Babylon.js**, UI на **shadcn/ui** (Tailwind v4), фронт разложен по **FSD**.
 Две страницы: заметки (хранятся в `notes.json`, читает и пишет только Rust) и 3D-сфера с панелью настроек.
 
+![Заметки](docs/notes.png)
+
+![3D-сфера](docs/sphere.png)
+
 ## Запуск
 
 Нужны Node.js 20+, pnpm, Rust (stable, через rustup) и [системные зависимости Tauri](https://tauri.app/start/prerequisites/).
