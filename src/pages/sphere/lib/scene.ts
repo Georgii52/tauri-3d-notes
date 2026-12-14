@@ -8,8 +8,12 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import { Scene } from "@babylonjs/core/scene";
+import type { Atom } from "jotai";
 
 import {
+  ambientLightIntensityAtom,
+  keyLightAngleAtom,
+  keyLightIntensityAtom,
   sphereAutoRotateAtom,
   sphereColorAtom,
   sphereSizeAtom,
@@ -87,11 +91,9 @@ export function mountSphereScene(
   camera.panningSensibility = 0;
 
   const ambient = new HemisphericLight("ambient", new Vector3(0, 1, 0), scene);
-  ambient.intensity = 0.55;
   ambient.groundColor = new Color3(0.15, 0.15, 0.22);
 
-  const key = new DirectionalLight("key", new Vector3(-1, -1.4, 1), scene);
-  key.intensity = 0.85;
+  const key = new DirectionalLight("key", new Vector3(0, -1.4, 0), scene);
 
   const material = new StandardMaterial("sphereMaterial", scene);
   material.diffuseTexture = createGridTexture(scene);
@@ -101,22 +103,31 @@ export function mountSphereScene(
   const sphere = CreateSphere("sphere", { diameter: 1, segments: 64 }, scene);
   sphere.material = material;
 
-  const applyColor = () => {
-    material.diffuseColor = Color3.FromHexString(store.get(sphereColorAtom));
+  const bind = <T>(source: Atom<T>, apply: (value: T) => void) => {
+    apply(store.get(source));
+    return store.sub(source, () => apply(store.get(source)));
   };
-  const applySize = () => {
-    sphere.scaling.setAll(store.get(sphereSizeAtom));
-  };
-  let autoRotate = store.get(sphereAutoRotateAtom);
 
-  applyColor();
-  applySize();
-
+  let autoRotate = false;
   const unsubscribe = [
-    store.sub(sphereColorAtom, applyColor),
-    store.sub(sphereSizeAtom, applySize),
-    store.sub(sphereAutoRotateAtom, () => {
-      autoRotate = store.get(sphereAutoRotateAtom);
+    bind(sphereColorAtom, (hex) => {
+      material.diffuseColor = Color3.FromHexString(hex);
+    }),
+    bind(sphereSizeAtom, (size) => {
+      sphere.scaling.setAll(size);
+    }),
+    bind(sphereAutoRotateAtom, (on) => {
+      autoRotate = on;
+    }),
+    bind(keyLightIntensityAtom, (value) => {
+      key.intensity = value;
+    }),
+    bind(ambientLightIntensityAtom, (value) => {
+      ambient.intensity = value;
+    }),
+    bind(keyLightAngleAtom, (degrees) => {
+      const rad = (degrees * Math.PI) / 180;
+      key.direction.set(Math.cos(rad), -1.4, Math.sin(rad));
     }),
   ];
 
@@ -128,7 +139,12 @@ export function mountSphereScene(
 
   engine.runRenderLoop(() => scene.render());
 
-  const resizeObserver = new ResizeObserver(() => engine.resize());
+  // Смена размера очищает canvas: рисуем кадр сразу, не дожидаясь цикла,
+  // иначе во время ресайза окна сфера мигает.
+  const resizeObserver = new ResizeObserver(() => {
+    engine.resize();
+    scene.render();
+  });
   resizeObserver.observe(canvas);
 
   if (import.meta.env.DEV) console.info("[sphere] engine created");
